@@ -162,6 +162,43 @@ index b45ef6f..0000000
         assert diff == EXPECTED_GIT_DIFF
 
 
+@pytest.mark.parametrize(
+    "content, expected_line",
+    [
+        (b"name: M\xc3\xbcller\n", "+name: M\u00fcller"),
+        (b'print("a\\nb")\n', '+print("a\\nb")'),
+        (b"path: C:\\Users\\foxops\n", "+path: C:\\Users\\foxops"),
+        (b"pattern: \\d+\\.\\x\n", "+pattern: \\d+\\.\\x"),
+    ],
+)
+async def test_diff_directory_returns_file_content_unchanged(tmp_path, content, expected_line):
+    # GIVEN
+    (dir1 := tmp_path / "dir1").mkdir()
+    (dir2 := tmp_path / "dir2").mkdir()
+    (dir1 / "file1").write_bytes(b"Hello, World!\n")
+    (dir2 / "file1").write_bytes(content)
+
+    # WHEN
+    diff = await GitRepository.diff_directory(dir1, dir2)
+
+    # THEN
+    assert expected_line in diff.splitlines()
+
+
+async def test_diff_directory_does_not_fail_on_content_that_is_not_utf8(tmp_path):
+    # GIVEN
+    (dir1 := tmp_path / "dir1").mkdir()
+    (dir2 := tmp_path / "dir2").mkdir()
+    (dir1 / "file1").write_bytes(b"Hello, World!\n")
+    (dir2 / "file1").write_bytes(b"caf\xe9\n")
+
+    # WHEN
+    diff = await GitRepository.diff_directory(dir1, dir2)
+
+    # THEN
+    assert "+caf\ufffd" in diff.splitlines()
+
+
 @pytest.fixture
 async def repo_with_origin(tmp_path) -> GitRepository:
     await git_exec("init", "--bare", "remote", cwd=tmp_path)

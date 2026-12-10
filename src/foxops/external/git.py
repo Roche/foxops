@@ -192,7 +192,7 @@ class GitRepository:
                 stderr,
             )
 
-        return stdout.decode("unicode_escape")
+        return stdout.decode("utf-8", errors="replace")
 
     async def origin_default_branch(self) -> str | None:
         """Returns "main" if the remote repo is empty."""

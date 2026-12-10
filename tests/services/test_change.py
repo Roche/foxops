@@ -731,6 +731,24 @@ async def test_diff_should_not_include_gitrepository(
     assert diff == ""
 
 
+async def test_diff_shows_manual_changes_that_contain_backslashes(
+    local_hoster: LocalHoster,
+    initialized_incarnation: Incarnation,
+    change_service: ChangeService,
+):
+    # GIVEN
+    async with local_hoster.cloned_repository(initialized_incarnation.incarnation_repository) as repo:
+        (repo.directory / "settings.ini").write_text("path = C:\\Users\\foxops\n")
+        await repo.commit_all("add windows path")
+        await repo.push()
+
+    # WHEN
+    diff = await change_service.diff_incarnation(initialized_incarnation.id)
+
+    # THEN
+    assert "+path = C:\\Users\\foxops" in diff.splitlines()
+
+
 def test_load_fengine_reset_ignore_handles_empty_lines(tmp_path):
     # GIVEN
     (tmp_path / ".fengine-reset-ignore").write_text("keep_me.txt\n\n  \n\nkeep_me_too.md\n")
